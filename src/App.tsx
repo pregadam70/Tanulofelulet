@@ -13,11 +13,11 @@ export default function App() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'naptar', label: 'Naptár', icon: CalendarDays },
-    { id: 'tantargyak', label: 'Tantárgyak', icon: BookOpen },
-    { id: 'villamkartyak', label: 'Villámkártyák', icon: Layers },
-    { id: 'fokusz', label: 'Fókusz', icon: Timer },
+    { id: 'dashboard', label: 'Áttekintés', shortLabel: 'Főoldal', icon: LayoutDashboard },
+    { id: 'naptar', label: 'Naptár', shortLabel: 'Naptár', icon: CalendarDays },
+    { id: 'tantargyak', label: 'Tantárgyak', shortLabel: 'Tárgyak', icon: BookOpen },
+    { id: 'villamkartyak', label: 'Villámkártyák', shortLabel: 'Kártyák', icon: Layers },
+    { id: 'fokusz', label: 'Fókusz', shortLabel: 'Fókusz', icon: Timer },
   ] as const;
 
   const handleExport = () => {
@@ -61,8 +61,30 @@ export default function App() {
   };
 
   return (
-    <div className="flex h-screen bg-slate-950 text-slate-100">
-      <aside className="w-64 border-r border-slate-800 bg-slate-900/50 p-4 flex flex-col">
+    <div className="flex flex-col md:flex-row h-[100dvh] bg-slate-950 text-slate-100 overflow-hidden">
+      {/* MOBIL FELSŐ FEJLÉC */}
+      <header className="md:hidden flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/80 shrink-0">
+        <span className="text-base font-bold tracking-tight text-white">Tanulófelület</span>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleExport}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-300"
+            title="Mentés letöltése"
+          >
+            <Download className="w-3.5 h-3.5" /> Mentés
+          </button>
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-300"
+            title="Mentés visszatöltése"
+          >
+            <Upload className="w-3.5 h-3.5" /> Betöltés
+          </button>
+        </div>
+      </header>
+
+      {/* ASZTALI BAL OLDALI MENÜ */}
+      <aside className="hidden md:flex w-64 border-r border-slate-800 bg-slate-900/50 p-4 flex-col shrink-0">
         <div className="px-3 py-2 mb-6 text-lg font-bold tracking-tight text-white">
           Tanulófelület
         </div>
@@ -103,23 +125,45 @@ export default function App() {
           >
             <Upload className="w-3.5 h-3.5" /> Mentés visszatöltése
           </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json"
-            onChange={handleImport}
-            className="hidden"
-          />
         </div>
       </aside>
 
-      <main className="flex-1 overflow-y-auto p-8">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json"
+        onChange={handleImport}
+        className="hidden"
+      />
+
+      {/* FŐ TARTALOM */}
+      <main className="flex-1 overflow-y-auto p-4 md:p-8 pb-24 md:pb-8">
         {activePage === 'dashboard' && <Dashboard />}
         {activePage === 'naptar' && <Naptar />}
         {activePage === 'tantargyak' && <Tantargyak />}
         {activePage === 'villamkartyak' && <Villamkartyak />}
         {activePage === 'fokusz' && <Fokusz />}
       </main>
+
+      {/* MOBIL ALSÓ NAVIGÁCIÓS SÁV */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur border-t border-slate-800 flex justify-around py-2 px-1 z-50">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = activePage === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setActivePage(item.id)}
+              className={`flex flex-col items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium transition-colors ${
+                isActive ? 'text-indigo-400' : 'text-slate-400'
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+              <span>{item.shortLabel}</span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }

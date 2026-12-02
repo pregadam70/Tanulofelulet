@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Plus, Trash2, Calendar, BookOpen, CheckCircle2, Clock, Circle, Sparkles, Check, FileUp, FileText, Columns } from 'lucide-react';
+import { Plus, Trash2, Calendar, BookOpen, CheckCircle2, Clock, Circle, Sparkles, Check, FileUp, FileText, Columns, ArrowLeft } from 'lucide-react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { savePdfFile, getPdfFile, deletePdfFile } from '../utils/pdfStorage';
 import type { Subject, Topic, TopicStatus, Flashcard } from '../types/study';
@@ -17,11 +17,10 @@ export default function Tantargyak() {
   const [topics, setTopics] = useLocalStorage<Topic[]>('study_topics', []);
   const [cards, setCards] = useLocalStorage<Flashcard[]>('study_flashcards', []);
 
-  const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(subjects[0]?.id ?? null);
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   const [cardCreatedToast, setCardCreatedToast] = useState(false);
 
-  // PDF állapotok
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'note' | 'pdf' | 'split'>('note');
   const pdfInputRef = useRef<HTMLInputElement>(null);
@@ -38,7 +37,6 @@ export default function Tantargyak() {
   const subjectTopics = topics.filter((t) => t.subjectId === selectedSubjectId);
   const selectedTopic = topics.find((t) => t.id === selectedTopicId);
 
-  // Csatolt PDF betöltése tételváltáskor
   useEffect(() => {
     let activeUrl: string | null = null;
 
@@ -137,7 +135,7 @@ export default function Tantargyak() {
     updateTopic(selectedTopic.id, {
       pdf: { id: pdfId, name: file.name, size: file.size },
     });
-    setViewMode('split');
+    setViewMode(window.innerWidth < 768 ? 'pdf' : 'split');
     e.target.value = '';
   };
 
@@ -179,14 +177,14 @@ export default function Tantargyak() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] gap-5">
-      {/* 1. OSZLOP: Tantárgyak */}
-      <div className="w-56 flex flex-col border-r border-slate-800 pr-4 shrink-0">
+    <div className="flex flex-col md:flex-row h-[calc(100dvh-8.5rem)] md:h-[calc(100vh-4rem)] gap-5">
+      {/* 1. OSZLOP: Tantárgyak (mobilon csak akkor látszik, ha nincs kiválasztva tantárgy) */}
+      <div className={`${selectedSubjectId ? 'hidden md:flex' : 'flex'} w-full md:w-56 flex-col md:border-r border-slate-800 md:pr-4 shrink-0 h-full`}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold text-white">Tantárgyak</h2>
           <button
             onClick={() => setIsAddingSubject(!isAddingSubject)}
-            className="p-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
+            className="p-2 md:p-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
             title="Új tantárgy"
           >
             <Plus className="w-4 h-4" />
@@ -200,7 +198,7 @@ export default function Tantargyak() {
               placeholder="Tantárgy neve..."
               value={newSubjectName}
               onChange={(e) => setNewSubjectName(e.target.value)}
-              className="w-full px-2.5 py-1.5 text-sm bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-indigo-500"
+              className="w-full px-2.5 py-2 text-sm bg-slate-950 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-indigo-500"
               autoFocus
             />
             <div>
@@ -212,13 +210,13 @@ export default function Tantargyak() {
                 className="w-full px-2.5 py-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg text-slate-300"
               />
             </div>
-            <div className="flex gap-1.5">
+            <div className="flex gap-2">
               {COLORS.map((c) => (
                 <button
                   type="button"
                   key={c}
                   onClick={() => setNewSubjectColor(c)}
-                  className={`w-5 h-5 rounded-full transition-transform ${
+                  className={`w-6 h-6 rounded-full transition-transform ${
                     newSubjectColor === c ? 'scale-125 ring-2 ring-white' : ''
                   }`}
                   style={{ backgroundColor: c }}
@@ -227,14 +225,14 @@ export default function Tantargyak() {
             </div>
             <button
               type="submit"
-              className="w-full py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-lg"
+              className="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-lg"
             >
               Hozzáadás
             </button>
           </form>
         )}
 
-        <div className="space-y-1.5 overflow-y-auto flex-1">
+        <div className="space-y-2 overflow-y-auto flex-1">
           {subjects.length === 0 && !isAddingSubject && (
             <p className="text-xs text-slate-500 text-center py-8">
               Még nincs tantárgyad. Kattints a + gombra!
@@ -249,12 +247,12 @@ export default function Tantargyak() {
                   setSelectedSubjectId(sub.id);
                   setSelectedTopicId(null);
                 }}
-                className={`group flex items-center justify-between p-2.5 rounded-xl cursor-pointer transition-colors ${
-                  isSelected ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-900'
+                className={`group flex items-center justify-between p-3 md:p-2.5 rounded-xl cursor-pointer transition-colors ${
+                  isSelected ? 'bg-slate-800 text-white' : 'bg-slate-900/50 md:bg-transparent text-slate-300 md:text-slate-400 hover:bg-slate-900'
                 }`}
               >
                 <div className="flex items-center gap-2.5 truncate">
-                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: sub.color }} />
+                  <span className="w-3 h-3 md:w-2.5 md:h-2.5 rounded-full shrink-0" style={{ backgroundColor: sub.color }} />
                   <div className="truncate">
                     <div className="text-sm font-medium truncate">{sub.name}</div>
                     {sub.examDate && (
@@ -269,9 +267,9 @@ export default function Tantargyak() {
                     e.stopPropagation();
                     handleDeleteSubject(sub.id);
                   }}
-                  className="opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-rose-400 transition-opacity"
+                  className="md:opacity-0 group-hover:opacity-100 p-1.5 text-slate-500 hover:text-rose-400 transition-opacity"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-4 h-4 md:w-3.5 md:h-3.5" />
                 </button>
               </div>
             );
@@ -279,12 +277,19 @@ export default function Tantargyak() {
         </div>
       </div>
 
-      {/* 2. OSZLOP: Tételek */}
-      <div className="w-64 flex flex-col border-r border-slate-800 pr-4 shrink-0">
+      {/* 2. OSZLOP: Tételek (mobilon csak akkor látszik, ha van tantárgy, de nincs kiválasztva tétel) */}
+      <div className={`${selectedSubjectId && !selectedTopicId ? 'flex' : 'hidden md:flex'} w-full md:w-64 flex-col md:border-r border-slate-800 md:pr-4 shrink-0 h-full`}>
         {selectedSubject ? (
           <>
+            <button
+              onClick={() => setSelectedSubjectId(null)}
+              className="md:hidden flex items-center gap-1.5 text-xs text-indigo-400 font-medium mb-3"
+            >
+              <ArrowLeft className="w-4 h-4" /> Vissza a tantárgyakhoz
+            </button>
+
             <div className="mb-4">
-              <h3 className="text-base font-semibold text-white truncate">{selectedSubject.name}</h3>
+              <h3 className="text-lg md:text-base font-semibold text-white truncate">{selectedSubject.name}</h3>
               <p className="text-xs text-slate-400">{subjectTopics.length} tétel</p>
             </div>
 
@@ -294,11 +299,11 @@ export default function Tantargyak() {
                 placeholder="Új tétel címe..."
                 value={newTopicTitle}
                 onChange={(e) => setNewTopicTitle(e.target.value)}
-                className="flex-1 px-3 py-1.5 text-sm bg-slate-900 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-indigo-500"
+                className="flex-1 px-3 py-2 md:py-1.5 text-sm bg-slate-900 border border-slate-800 rounded-lg text-white focus:outline-none focus:border-indigo-500"
               />
               <button
                 type="submit"
-                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-sm"
+                className="px-3.5 py-2 md:py-1.5 bg-indigo-600 md:bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-sm"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -314,10 +319,10 @@ export default function Tantargyak() {
                   <div
                     key={topic.id}
                     onClick={() => setSelectedTopicId(topic.id)}
-                    className={`group p-3 rounded-xl border cursor-pointer transition-all ${
+                    className={`group p-3.5 md:p-3 rounded-xl border cursor-pointer transition-all ${
                       isSelected
                         ? 'bg-slate-900 border-indigo-500/60'
-                        : 'bg-slate-900/40 border-slate-800/80 hover:border-slate-700'
+                        : 'bg-slate-900/50 border-slate-800/80 hover:border-slate-700'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2 mb-2">
@@ -327,9 +332,9 @@ export default function Tantargyak() {
                           e.stopPropagation();
                           handleDeleteTopic(topic);
                         }}
-                        className="opacity-0 group-hover:opacity-100 text-slate-500 hover:text-rose-400"
+                        className="md:opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-rose-400"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4 md:w-3.5 md:h-3.5" />
                       </button>
                     </div>
                     <div className="flex items-center justify-between gap-2">
@@ -357,19 +362,25 @@ export default function Tantargyak() {
       </div>
 
       {/* 3. OSZLOP: Jegyzetszerkesztő & PDF Néző */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className={`${selectedTopicId ? 'flex' : 'hidden md:flex'} flex-1 flex-col min-w-0 h-full`}>
         {selectedTopic ? (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-800">
+            <button
+              onClick={() => setSelectedTopicId(null)}
+              className="md:hidden flex items-center gap-1.5 text-xs text-indigo-400 font-medium mb-3"
+            >
+              <ArrowLeft className="w-4 h-4" /> Vissza a tételekhez
+            </button>
+
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 mb-3 border-b border-slate-800">
               <input
                 type="text"
                 value={selectedTopic.title}
                 onChange={(e) => updateTopic(selectedTopic.id, { title: e.target.value })}
-                className="text-xl font-bold text-white bg-transparent focus:outline-none flex-1 min-w-40"
+                className="text-lg md:text-xl font-bold text-white bg-transparent focus:outline-none flex-1 min-w-40"
               />
 
               <div className="flex flex-wrap items-center gap-2">
-                {/* PDF feltöltés gomb */}
                 <input
                   ref={pdfInputRef}
                   type="file"
@@ -382,30 +393,26 @@ export default function Tantargyak() {
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-medium transition-colors"
                 >
                   <FileUp className="w-3.5 h-3.5" />
-                  {selectedTopic.pdf ? 'PDF csere' : 'PDF feltöltése'}
+                  {selectedTopic.pdf ? 'PDF csere' : 'PDF'}
                 </button>
 
-                {/* Nézetváltó, ha van feltöltött PDF */}
                 {pdfUrl && (
                   <div className="flex gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
                     <button
                       onClick={() => setViewMode('note')}
                       className={`px-2 py-1 rounded-lg text-xs ${viewMode === 'note' ? 'bg-slate-700 text-white' : 'text-slate-400'}`}
-                      title="Csak jegyzet"
                     >
                       Jegyzet
                     </button>
                     <button
                       onClick={() => setViewMode('split')}
-                      className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs ${viewMode === 'split' ? 'bg-slate-700 text-white' : 'text-slate-400'}`}
-                      title="PDF + Jegyzet egymás mellett"
+                      className={`hidden md:flex items-center gap-1 px-2 py-1 rounded-lg text-xs ${viewMode === 'split' ? 'bg-slate-700 text-white' : 'text-slate-400'}`}
                     >
                       <Columns className="w-3 h-3" /> Osztott
                     </button>
                     <button
                       onClick={() => setViewMode('pdf')}
                       className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs ${viewMode === 'pdf' ? 'bg-slate-700 text-white' : 'text-slate-400'}`}
-                      title="Csak PDF"
                     >
                       <FileText className="w-3 h-3" /> PDF
                     </button>
@@ -423,13 +430,13 @@ export default function Tantargyak() {
                       </>
                     ) : (
                       <>
-                        <Sparkles className="w-3.5 h-3.5" /> Kártya ebből
+                        <Sparkles className="w-3.5 h-3.5" /> Kártya
                       </>
                     )}
                   </button>
                 )}
 
-                <div className="flex gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                <div className="flex gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 overflow-x-auto">
                   {(Object.keys(STATUS_CONFIG) as TopicStatus[]).map((statusKey) => {
                     const cfg = STATUS_CONFIG[statusKey];
                     const Icon = cfg.icon;
@@ -438,11 +445,11 @@ export default function Tantargyak() {
                       <button
                         key={statusKey}
                         onClick={() => updateTopic(selectedTopic.id, { status: statusKey })}
-                        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+                        className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] md:text-xs font-medium transition-colors whitespace-nowrap ${
                           active ? cfg.color : 'text-slate-500 hover:text-slate-300'
                         }`}
                       >
-                        <Icon className="w-3.5 h-3.5" />
+                        <Icon className="w-3 h-3 md:w-3.5 md:h-3.5" />
                         {cfg.label}
                       </button>
                     );
@@ -451,24 +458,22 @@ export default function Tantargyak() {
               </div>
             </div>
 
-            {/* Csatolt PDF információs sáv */}
             {selectedTopic.pdf && (
-              <div className="flex items-center justify-between px-3.5 py-2 mb-3 rounded-xl bg-slate-900 border border-slate-800 text-xs">
+              <div className="flex items-center justify-between px-3 py-2 mb-3 rounded-xl bg-slate-900 border border-slate-800 text-xs">
                 <span className="text-slate-300 truncate flex items-center gap-2">
                   <FileText className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                  {selectedTopic.pdf.name} ({(selectedTopic.pdf.size / 1024 / 1024).toFixed(2)} MB)
+                  {selectedTopic.pdf.name}
                 </span>
                 <button
                   onClick={handleRemovePdf}
                   className="text-slate-500 hover:text-rose-400 ml-2 shrink-0"
                 >
-                  PDF eltávolítása
+                  Törlés
                 </button>
               </div>
             )}
 
-            {/* Tartalom terület (Jegyzet és/vagy PDF előnézet) */}
-            <div className="flex-1 flex gap-4 min-h-0">
+            <div className="flex-1 flex flex-col md:flex-row gap-4 min-h-0">
               {pdfUrl && (viewMode === 'pdf' || viewMode === 'split') && (
                 <iframe
                   src={pdfUrl}
@@ -483,14 +488,14 @@ export default function Tantargyak() {
                   value={selectedTopic.content}
                   onChange={(e) => updateTopic(selectedTopic.id, { content: e.target.value })}
                   placeholder="Írd ide a tétel kidolgozását, képleteket, definíciókat..."
-                  className="flex-1 w-full h-full bg-slate-900/30 border border-slate-800/80 rounded-2xl p-5 text-slate-200 text-sm leading-relaxed resize-none focus:outline-none focus:border-slate-700"
+                  className="flex-1 w-full h-full bg-slate-900/30 border border-slate-800/80 rounded-2xl p-4 md:p-5 text-slate-200 text-sm leading-relaxed resize-none focus:outline-none focus:border-slate-700"
                 />
               )}
             </div>
           </>
         ) : (
           <div className="flex-1 flex items-center justify-center text-slate-500 text-sm">
-            Válassz ki vagy hozz létre egy tételt a jegyzeteléshez vagy PDF feltöltéséhez
+            Válassz ki vagy hozz létre egy tételt a jegyzeteléshez
           </div>
         )}
       </div>
